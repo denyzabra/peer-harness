@@ -1,0 +1,32 @@
+{
+  "name": "peer-harness",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "typecheck": "tsc --noEmit",
+    "llm": "tsx src/01-local-llm.ts",
+    "peer": "tsx src/02-peer.ts"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "engines": {
+    "node": ">=22.17"
+  },
+  "dependencies": {
+    "@qvac/sdk": "^0.24.0",
+    "b4a": "^1.9.0",
+    "corestore": "^7.16.1",
+    "hypercore": "^11.40.4",
+    "hyperswarm": "^4.17.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}
