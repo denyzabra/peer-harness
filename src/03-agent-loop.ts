@@ -1,11 +1,13 @@
 // Drive the agent state machine with a scripted model (no LLM yet) through
-// five scenarios: the happy path, three kinds of failure, and the step limit.
+// the happy path, several kinds of failure, and the step limit.
 // After each run, replay the event log and check it rebuilds the same state.
 
 import { deepStrictEqual } from 'node:assert/strict'
 import { runAgent, type AgentModel, type ToolFn } from './agent/loop.js'
 import { replay } from './agent/machine.js'
 import type { AgentState, AgentStatus, ModelOutput } from './agent/types.js'
+import { localTools } from './tools/local.js'
+import { ToolRegistry } from './tools/registry.js'
 
 /** Plays back a fixed list of outputs, one per model call. */
 function scriptedModel(outputs: ModelOutput[]): AgentModel {
@@ -21,15 +23,11 @@ function scriptedModel(outputs: ModelOutput[]): AgentModel {
 
 const hangingModel: AgentModel = { next: () => new Promise<ModelOutput>(() => {}) }
 
-// Argument checking here is a stand-in until tools get Zod schemas.
-const add: ToolFn = async (args) => {
-  const { a, b } = (args ?? {}) as { a?: unknown; b?: unknown }
-  if (typeof a !== 'number' || typeof b !== 'number') throw new Error('add expects { a: number, b: number }')
-  return String(a + b)
-}
+const registry = new ToolRegistry(localTools)
+// A test-only tool that never returns, to exercise the tool timeout.
 const hang: ToolFn = () => new Promise<string>(() => {})
 
-const callAdd: ModelOutput = { kind: 'tool_call', tool: 'add', args: { a: 2, b: 3 } }
+const callAdd: ModelOutput = { kind: 'tool_call', tool: 'calculator', args: { op: 'add', a: 2, b: 3 } }
 const answer: ModelOutput = { kind: 'final', text: 'The answer is 5.' }
 
 interface Scenario {
@@ -45,6 +43,24 @@ const scenarios: Scenario[] = [
     name: 'unknown tool: error is shown to the model, which recovers',
     expect: 'done',
     model: scriptedModel([{ kind: 'tool_call', tool: 'multiply', args: {} }, callAdd, answer]),
+  },
+  {
+    name: 'invalid arguments: Zod rejects them, model retries with valid ones',
+    expect: 'done',
+    model: scriptedModel([
+      { kind: 'tool_call', tool: 'calculator', args: { op: 'plus', a: '2', b: 3 } },
+      callAdd,
+      answer,
+    ]),
+  },
+  {
+    name: 'tool error: division by zero is shown to the model',
+    expect: 'done',
+    model: scriptedModel([
+      { kind: 'tool_call', tool: 'calculator', args: { op: 'divide', a: 1, b: 0 } },
+      callAdd,
+      answer,
+    ]),
   },
   {
     name: 'tool timeout: recorded as a failed call, model recovers',
@@ -73,11 +89,14 @@ for (const s of scenarios) {
     goal: 'What is 2 + 3?',
     system: 'You can call tools. Reply with a final answer when done.',
     model: s.model,
-    tools: { add, hang },
+    tools: { ...registry.toolFns(), hang },
     maxSteps: s.maxSteps ?? 8,
     modelTimeoutMs: 200,
     toolTimeoutMs: 200,
-    onEvent: (e, st) => console.log(`  #${e.seq} ${e.type.padEnd(21)} -> ${st.status}`),
+    onEvent: (e, st) => {
+      console.log(`  #${e.seq} ${e.type.padEnd(21)} -> ${st.status}`)
+      if (e.type === 'tool_failed') console.log(`       ${e.error.replaceAll('\n', '\n       ')}`)
+    },
   })
 
   let ok = state.status === s.expect
