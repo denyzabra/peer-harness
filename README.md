@@ -87,7 +87,7 @@ npm run peer -- my-topic     # optional: pick your own topic name
 
 ## Roadmap
 
-- [ ] Local LLM script, two-peer Hyperswarm demo, README with architecture and roadmap
+- [x] Local LLM script, two-peer Hyperswarm demo, README with architecture and roadmap
 - [ ] Agent loop state machine, Zod tool registry, repair loop, 3 local tools, 1B model
 - [ ] Tools moved to a separate peer process, discovery, RPC, timeouts and retries
 - [ ] Hypercore event log, crash and resume, second peer replicating a run
@@ -107,4 +107,3 @@ src/
 ## Stack
 
 Node.js, TypeScript (strict, ESM, run with tsx), [@qvac/sdk](https://github.com/tetherto/qvac), [hyperswarm](https://github.com/holepunchto/hyperswarm), [hypercore](https://github.com/holepunchto/hypercore), [corestore](https://github.com/holepunchto/corestore), [b4a](https://github.com/holepunchto/b4a), [zod](https://zod.dev).
-# peer-harness
