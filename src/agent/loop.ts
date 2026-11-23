@@ -69,8 +69,9 @@ export async function runAgent(opts: RunOptions): Promise<RunResult> {
 
   async function decide(history: readonly Message[]): Promise<EventBody> {
     try {
-      // VERIFY: when a real QVAC model is plugged in, a timeout here must also
-      // cancel the completion via cancel({ requestId }) like 01-local-llm.ts.
+      // Outer backstop only: it does not cancel anything. Model adapters own
+      // cancellation of their own requests (see QvacModel.complete), so this
+      // should be set higher than the adapter's total retry budget.
       const out = await withTimeout(model.next(history), modelTimeoutMs, 'model.next')
       if (out.kind === 'final') return { type: 'model_responded', output: out }
       const call: ToolCall = { callId: randomUUID(), tool: out.tool, args: out.args }

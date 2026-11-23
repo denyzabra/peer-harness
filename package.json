@@ -8,7 +8,8 @@
     "typecheck": "tsc --noEmit",
     "llm": "tsx src/01-local-llm.ts",
     "peer": "tsx src/02-peer.ts",
-    "agent": "tsx src/03-agent-loop.ts"
+    "agent": "tsx src/03-agent-loop.ts",
+    "agent:llm": "tsx src/04-agent-llm.ts"
   },
   "keywords": [],
   "author": "",

@@ -86,7 +86,12 @@ function activeTransition(state: ActiveState, event: AgentEvent): AgentState | u
         call: out.call,
         history: [
           ...state.history,
-          { role: 'assistant', content: JSON.stringify({ tool: out.call.tool, args: out.call.args }) },
+          // Same shape the model is asked to produce, so it sees its own
+          // earlier calls in a format it recognises.
+          {
+            role: 'assistant',
+            content: JSON.stringify({ action: 'tool_call', tool: out.call.tool, args: out.call.args }),
+          },
         ],
       }
     }

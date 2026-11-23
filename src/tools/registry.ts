@@ -21,7 +21,8 @@ export function defineTool<S extends z.ZodType>(def: ToolDef<S>): ToolDef<S> {
 export interface ToolSpec {
   name: string
   description: string
-  parameters: unknown
+  /** JSON Schema for the arguments, without the `$schema` header. */
+  parameters: Record<string, unknown>
 }
 
 export class ToolArgumentsError extends Error {
@@ -46,11 +47,12 @@ export class ToolRegistry {
   }
 
   specs(): ToolSpec[] {
-    return [...this.tools.values()].map((t) => ({
-      name: t.name,
-      description: t.description,
-      parameters: z.toJSONSchema(t.input),
-    }))
+    return [...this.tools.values()].map((t) => {
+      // io: 'input' describes what the caller may send, so fields with a
+      // default (like current_time's timezone) show up as optional.
+      const { $schema: _header, ...parameters } = z.toJSONSchema(t.input, { io: 'input' }) as Record<string, unknown>
+      return { name: t.name, description: t.description, parameters }
+    })
   }
 
   /** Adapt to the loop's plain `name -> function` shape, with validation in front. */
